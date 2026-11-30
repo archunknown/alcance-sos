@@ -37,16 +37,15 @@ El número de unidades y compras depende de qué incluya cada kit. Los modelos d
 
 ## Conectar un celular a Telegram
 
-1. En Telegram, abre el bot oficial [@BotFather](https://t.me/BotFather), envía `/newbot` y sigue sus indicaciones. Guarda el token en el archivo privado indicado abajo.
-2. El destinatario debe abrir el chat privado del nuevo bot, pulsar **Iniciar** y escribir un mensaje reciente.
-3. Copia `.dev.vars.example` a `.dev.vars` dentro de esta carpeta. Completa `TELEGRAM_BOT_TOKEN` y guarda. Desde la terminal ejecuta `npm.cmd run telegram:chats`. Mostrará los chats privados recientes del bot para que puedas identificar el del destinatario.
-4. En el mismo archivo, completa `TELEGRAM_CHAT_ID` con el identificador elegido y `PRESENTER_KEY` con una clave larga y exclusiva para la exposición. Git ignora este archivo.
-5. Reinicia el servidor. En **Configuración**, elige **Telegram del cuidador**, introduce la clave del presentador y pulsa **Aplicar**. Haz la primera prueba con el punto de Lima y revisa el chat del destinatario.
+1. Abre **Conectar Telegram.cmd** con doble clic desde el Explorador de Windows. En la terminal del proyecto también puedes ejecutar **npm.cmd run telegram:setup**.
+2. Crea un bot dedicado con [@BotFather](https://t.me/BotFather) usando **/newbot**, o utiliza el que ya tengas para la exposición. Pega el token en el asistente local. La terminal oculta lo que escribes.
+3. Escanea el QR con el celular destinatario y pulsa **Iniciar** en Telegram. También puedes abrir el enlace que aparece debajo del QR. Confirma el nombre del chat en la terminal y guarda la clave del presentador que aparece al final.
+4. En el visor, abre **Configuración**, selecciona **Telegram del cuidador**, escribe la clave y pulsa **Aplicar**. Prueba primero con el punto de demostración en Lima y comprueba que el mensaje llegó y abre el mapa en el teléfono.
 
-La aplicación inicia siempre en simulación. El destinatario se configura en el servidor. Una respuesta aceptada por Telegram confirma que el servicio recibió la solicitud. La recepción en el celular se comprueba en el chat.
+El enlace de vinculación vence en tres minutos. Si cancelas o el enlace vence, se conserva la configuración anterior. El asistente guarda las tres variables en **.dev.vars.telegram**, excluido de Git. El servidor local de esta versión las lee al abrir Configuración y al enviar una alerta. La aplicación inicia en simulación.
 
 ## Comprobaciones y publicación
 
-- `npm.cmd test` comprueba la autorización, los datos del mapa y las respuestas de Telegram usando un servicio simulado.
+- `npm.cmd test` comprueba la vinculación del chat privado, la autorización, los datos del mapa y las respuestas de Telegram usando un servicio simulado.
 - `npm.cmd run build` prepara el sitio en `dist/` con la librería 3D local.
 - Para la publicación acordada en Cloudflare Pages, el directorio raíz es el del repositorio, el comando de compilación es `npm run build` y la salida es `dist`. La función de Pages reside en `functions/api/alert.js`. Configura las tres variables como secretos en el entorno de producción antes de desplegar.

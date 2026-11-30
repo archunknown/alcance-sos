@@ -3,7 +3,7 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 import { makeDevice, parts } from "./device.js";
 
-import { service } from "./connections.js";
+import { connections, endpointName, service } from "./connections.js";
 
 export function createViewer(onPick, onWire) {
   const host = document.querySelector("#viewport"),
@@ -14,6 +14,8 @@ export function createViewer(onPick, onWire) {
     powerPreference: "low-power",
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.88;
   host.append(renderer.domElement);
   renderer.domElement.setAttribute(
     "aria-label",
@@ -187,6 +189,26 @@ export function createViewer(onPick, onWire) {
     if (item) onPick(item.userData.part);
   });
   const projected = new T.Vector3();
+  const terminalTags = [0, 1].map(() => {
+    const tag = document.createElement("span");
+    tag.className = "terminal-tag";
+    tag.hidden = true;
+    labels.append(tag);
+    return tag;
+  });
+  let activeEnds = [];
+  function selectWire(i) {
+    harness.select(i);
+    const c = connections[i];
+    activeEnds = c ? [c.a, c.b] : [];
+    terminalTags.forEach((tag, j) => {
+      tag.hidden = !c;
+      if (c) {
+        tag.textContent = endpointName(activeEnds[j]);
+        tag.style.setProperty("--wire-color", c.color);
+      }
+    });
+  }
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -227,6 +249,15 @@ export function createViewer(onPick, onWire) {
     });
     scene.updateMatrixWorld();
     renderer.render(scene, camera);
+    activeEnds.forEach((end, j) => {
+      const tag = terminalTags[j];
+      projected.fromArray(end.at);
+      groups[end.group].localToWorld(projected).project(camera);
+      tag.style.left = 50 + 50 * projected.x + "%";
+      tag.style.top = 50 - 50 * projected.y + "%";
+      tag.classList.toggle("below", j === 1);
+      tag.classList.toggle("flip", projected.x > 0.5);
+    });
     tags.forEach((tag, i) => {
       tag.hidden = view !== 2 || inspected >= 0;
       if (tag.hidden) return;
@@ -245,13 +276,13 @@ export function createViewer(onPick, onWire) {
     change(value) {
       view = value;
       inspected = -1;
-      harness.select(-1);
+      selectWire(-1);
       layout();
       reset();
       highlight(-1);
     },
     highlight,
-    selectWire: (i) => harness.select(i),
+    selectWire,
     inspect(i) {
       if (view !== 2 || inspected === i) return;
       inspected = i;

@@ -71,7 +71,7 @@ function cableGeometry(c, index, layout) {
   const s = exit(a, start, 0),
     e = exit(b, finish, 0);
   const wide = layout === service;
-  const lane = wide ? c.lane * 1.48 : c.lane;
+  const lane = wide ? c.lane * 1.48 : T.MathUtils.clamp(c.lane, -1.24, 1.24);
   const clearance = (wide ? 0.38 : 0.18) + (index % 4) * 0.028;
   const p = exit(a, start, 0.065),
     q = exit(b, finish, 0.065);
@@ -79,8 +79,10 @@ function cableGeometry(c, index, layout) {
   const corner = (v, other, fraction) =>
     new T.Vector3(lane, v.y + (other.y - v.y) * fraction, clearance);
   const points = [s, p, corner(p, q, 0.19), corner(q, p, 0.23), q, e];
-  if (a.group === 2 || a.group === 8)
-    points.splice(2, 0, p.clone().add(new T.Vector3(a.at[0] < 0 ? -.87 : .87, 0, 0)));
+  if (a.group === 2) {
+    const side = xyz(layout[a.group]).x - .74 - index*.045;
+    points.splice(2, 0, new T.Vector3(side,p.y,p.z), new T.Vector3(side,p.y-.75,p.z));
+  }
   if (b.group === 8)
     points.splice(-2, 0, q.clone().add(new T.Vector3(0.31, 0, 0)));
   if (a.group === 6)
@@ -89,7 +91,7 @@ function cableGeometry(c, index, layout) {
       0,
       p.clone().add(new T.Vector3(wide ? -1.3 : -1.12, 0.02, 0)),
     );
-  const curve = new T.CatmullRomCurve3(points);
+  const curve = new T.CatmullRomCurve3(points, false, "catmullrom", 0.28);
   return new T.TubeGeometry(
     curve,
     44,

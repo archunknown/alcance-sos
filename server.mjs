@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
 import { onRequest } from "./functions/api/alert.js";
+import { parseEnv } from "node:util";
 
 const root = resolve("dist");
 const port = Number(process.env.PORT || 4173);
@@ -26,9 +27,20 @@ const server = createServer(async (req, res) => {
       }
       const reqData = { method: req.method, headers: req.headers };
       if (body) reqData.body = body;
+      let pairing = {};
+      try {
+        pairing = parseEnv(
+          await readFile(
+            new URL("./.dev.vars.telegram", import.meta.url),
+            "utf8",
+          ),
+        );
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
       const result = await onRequest({
         request: new Request(url, reqData),
-        env: process.env,
+        env: { ...process.env, ...pairing },
       });
       res
         .writeHead(result.status, Object.fromEntries(result.headers))

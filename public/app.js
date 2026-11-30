@@ -80,6 +80,9 @@ function result() {
 }
 function draw() {
   document.body.classList.toggle("circuit-view", view === 1);
+  document.body.dataset.scene = ["assembled", "circuit", "parts", "signal"][
+    view
+  ];
   $("#chapter").textContent = "0" + (view + 1) + " / 04";
   $("#title").innerHTML = pages[view][0] + "<span>.</span>";
   $("#intro").textContent = pages[view][1];
@@ -214,6 +217,25 @@ document
 $("#zoomIn").onclick = () => viewer?.zoom(1.2);
 $("#zoomOut").onclick = () => viewer?.zoom(1 / 1.2);
 $("#reset").onclick = () => viewer?.reset();
+const present = $("#present");
+present.hidden = !document.fullscreenEnabled;
+present.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    present.hidden = true;
+  }
+};
+document.addEventListener("fullscreenchange", () => {
+  present.textContent = document.fullscreenElement
+    ? "Salir de presentación"
+    : "Presentar";
+  present.setAttribute(
+    "aria-pressed",
+    String(Boolean(document.fullscreenElement)),
+  );
+});
 window.addEventListener("keydown", (e) => {
   if (
     document.querySelector("dialog[open]") ||
@@ -245,7 +267,7 @@ $("#settings").onclick = async () => {
   $("#mode").options[1].disabled = !ready;
   $("#configInfo").textContent = ready
     ? "Telegram está configurado. El envío requiere la clave del presentador."
-    : "La simulación está lista. Para habilitar Telegram, configura las tres claves indicadas en el README.";
+    : "Para vincular tu celular, abre Conectar Telegram.cmd en la carpeta del proyecto. Cuando termines, vuelve a abrir Configuración.";
 };
 $("#mode").onchange = () => ($("#keyBox").hidden = $("#mode").value !== "live");
 $("#apply").onclick = () => {

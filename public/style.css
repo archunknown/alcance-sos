@@ -606,3 +606,103 @@ input {
     margin-right: 2px;
   }
 }
+/* Light falls behind the object and onto a shallow grid below the inspection area. */
+#stage {
+  background: radial-gradient(
+    ellipse at 43% 29%,
+    #3c5049 0%,
+    #263731 31%,
+    #15221f 71%,
+    #111b19 100%
+  );
+}
+#stage:before {
+  background-image: radial-gradient(#a1b7a65c 0.8px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(120deg, #0008, transparent 65%);
+}
+#stage:after {
+  content: "";
+  position: absolute;
+  bottom: -13%;
+  left: -15%;
+  width: 130%;
+  height: 34%;
+  z-index: -1;
+  pointer-events: none;
+  transform: perspective(250px) rotateX(54deg);
+  background-image:
+    linear-gradient(#92ad961c 1px, transparent 1px),
+    linear-gradient(90deg, #92ad961c 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 50% 60%, black, transparent 68%);
+}
+body[data-scene="assembled"] #viewport:before,
+body[data-scene="signal"] #viewport:before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: 24%;
+  bottom: 8%;
+  width: 50%;
+  height: 8%;
+  background: radial-gradient(ellipse, #08100f89, transparent 67%);
+}
+#viewport canvas {
+  position: relative;
+}
+aside {
+  background: linear-gradient(136deg, #1c2824, #151e1c 57%);
+}
+.stage-top .view-mode {
+  color: #d2dbd1;
+  padding: 4px 9px;
+  border: 1px solid #657c6a63;
+  border-radius: 20px;
+  background: #121d198c;
+}
+.tab.active {
+  box-shadow: inset 0 -2px #a1be6b;
+}
+.terminal-tag {
+  display: block;
+  position: absolute;
+  transform: translate(9px, calc(-100% - 8px));
+  padding: 4px 8px;
+  border: 1px solid var(--wire-color);
+  border-left-width: 3px;
+  background: #101915ed;
+  color: #f5f7ed;
+  border-radius: 4px;
+  white-space: nowrap;
+  font:
+    600 0.76rem/1.3 Consolas,
+    monospace;
+  box-shadow: 0 4px 16px #0006;
+}
+.terminal-tag[hidden] {
+  display: none;
+}
+.terminal-tag.below {
+  transform: translate(9px, 9px);
+}
+.terminal-tag.flip {
+  transform: translate(calc(-100% - 9px), calc(-100% - 8px));
+}
+.terminal-tag.below.flip {
+  transform: translate(calc(-100% - 9px), 9px);
+}
+.wiring-drawing {
+  background-image: radial-gradient(#8caa901f 0.7px, transparent 0.8px);
+  background-size: 12px 12px;
+}
+.wiring-drawing .chosen text {
+  fill: #edffbe;
+  font-weight: 700;
+}
+.wiring-drawing .net:hover text {
+  text-decoration: underline;
+}
+.schema-modal .wiring-drawing {
+  max-height: 69svh;
+}

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.dev.vars server.mjs",
     "build": "node build.mjs",
+    "telegram:setup": "node scripts/telegram-setup.mjs",
     "telegram:chats": "node --env-file-if-exists=.dev.vars scripts/chats.mjs",
     "test": "node --test"
   },
@@ -13,6 +14,7 @@
     "node": ">=22.9"
   },
   "dependencies": {
+    "qrcode-terminal": "0.12.0",
     "three": "0.180.0"
   }
 }

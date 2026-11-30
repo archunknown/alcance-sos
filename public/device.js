@@ -58,6 +58,24 @@ const shell = mat(0x343c3d, 0.32, 0.42),
   steel = mat(0xadb5b2, 0.65, 0.37),
   gold = mat(0xc39b54, 0.62),
   lime = mat(0xc4e979);
+function surfaceGrain(repeatX, repeatY) {
+  const size = 64,
+    pixels = new Uint8Array(size * size * 4);
+  let seed = 43;
+  for (let i = 0; i < pixels.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const value = 85 + (seed >>> 25);
+    pixels.set([value, value, value, 255], i);
+  }
+  const map = new T.DataTexture(pixels, size, size);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.repeat.set(repeatX, repeatY);
+  map.needsUpdate = true;
+  return map;
+}
+shell.bumpMap = surfaceGrain(9, 12);
+shell.bumpScale = 0.009;
 function mesh(group, geom, material, x, y, z) {
   const m = new T.Mesh(geom, material);
   m.position.set(x, y, z);
@@ -281,8 +299,10 @@ export function makeDevice() {
     box(lid, 0.85 + i * 0.065, 0.49, 0.118, 0.026, 0.21, 0.016, black, 0.008);
   disc(button, 0, 0, 0, 0.67, 0.1, black);
   disc(button, 0, 0, 0.07, 0.597, 0.11, mat(0x984734));
-  disc(button, 0, 0, 0.15, 0.54, 0.14, mat(0xf16e51, 0.09, 0.34), 64);
-  print(button, "SOS", 0, 0, 0.226, 0.76, 0.285, "#fff5db");
+  disc(button, 0, 0, 0.15, 0.54, 0.14, mat(0xc94128, 0.09, 0.34), 64);
+  print(button, "SOS", 0, 0, 0.226, 1.38, 0.36, "#fff5db");
+  for (const x of [-0.14, 0, 0.14])
+    disc(button, x, -0.27, 0.224, 0.025, 0.018, mat(0xd75d48), 16);
   disc(button, 0, 0, -0.1, 0.31, 0.12, black);
   for (const x of [-0.17, 0.17])
     box(button, x, 0, -0.21, 0.072, 0.031, 0.14, steel);
@@ -365,7 +385,10 @@ export function makeDevice() {
     ]);
   }
   path(gsm, antenna, gold, 0.019);
-  box(battery, 0, 0, 0, 1.95, 1.18, 0.23, mat(0xa2acaa, 0.53), 0.1);
+  const pouch = mat(0xbec5c3, 0.72, 0.38);
+  pouch.bumpMap = surfaceGrain(2, 7);
+  pouch.bumpScale = 0.005;
+  box(battery, 0, 0, 0, 1.95, 1.18, 0.23, pouch, 0.1);
   box(battery, 0, 0.5, 0.04, 1.97, 0.27, 0.18, mat(0xcba34d), 0.05);
   for (const side of [-1, 1])
     box(battery, side * 0.96, -0.04, 0.03, 0.055, 0.98, 0.075, steel, 0.022);
@@ -384,6 +407,8 @@ export function makeDevice() {
   }
   box(battery, 0, 0.85, 0.035, 0.34, 0.16, 0.13, mat(0xe6e1cd), 0.02);
   print(battery, "Li-Po   3.7 V", 0, -0.03, 0.121, 1.13, 0.18, "#303935");
+  print(battery, "CELDA RECARGABLE", 0, -0.25, 0.121, 0.94, 0.065, "#434a45");
+  print(battery, "+     −", 0, 0.48, 0.139, 0.88, 0.08, "#342d20");
   pcb(power, 0.89, 0.53, 0x376568, "PWR");
   chip(power, -0.025, 0.028, 0.16, 0.16, 4);
   box(power, 0.215, 0.035, 0.102, 0.18, 0.18, 0.13, mat(0x4f5551), 0.025);
