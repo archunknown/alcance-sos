@@ -16,6 +16,9 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
   min-height: 100svh;
@@ -705,4 +708,40 @@ aside {
 }
 .schema-modal .wiring-drawing {
   max-height: 69svh;
+}
+.pairing {
+  border-top: 1px solid var(--edge);
+  margin-top: 19px;
+  padding-top: 12px;
+}
+.pairing h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.pairing p {
+  font-size: 0.87rem;
+}
+.pair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#pairLinkBox img {
+  display: block;
+  background: white;
+  border-radius: 6px;
+  margin: 12px auto;
+}
+#pairLinkBox a {
+  display: block;
+  text-align: center;
+  color: var(--acid);
+  padding: 9px;
+}
+#pairStatus:empty {
+  display: none;
+}
+#config {
+  max-height: 90svh;
+  overflow: auto;
 }

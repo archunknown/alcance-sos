@@ -1,3 +1,5 @@
+import { recipient } from "../../lib/telegram.js";
+
 const reply = (status, body) =>
   Response.json(body, {
     status,
@@ -5,13 +7,35 @@ const reply = (status, body) =>
   });
 
 export async function onRequest({ request, env }) {
-  const ready = Boolean(
-    env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID && env.PRESENTER_KEY,
+  const configured = Boolean(
+    env.TELEGRAM_BOT_TOKEN &&
+      env.PRESENTER_KEY &&
+      (env.DB || env.TELEGRAM_CHAT_ID),
   );
-  if (request.method === "GET") return reply(200, { ready });
+  let target = null;
+  if (configured) {
+    try {
+      target = await recipient(env);
+    } catch {
+      return reply(503, {
+        error: "Revisa la vinculación de la base de datos DB en Cloudflare.",
+      });
+    }
+  }
+  const ready = Boolean(configured && target);
+  if (request.method === "GET")
+    return reply(200, {
+      ready,
+      ...(env.DB ? { hosted: true, configured } : {}),
+    });
   if (request.method !== "POST")
     return reply(405, { error: "Método no permitido." });
-  if (!ready) return reply(503, { error: "Falta configurar Telegram." });
+  if (!ready)
+    return reply(503, {
+      error: configured
+        ? "Vincula primero un celular desde Configuración."
+        : "Falta configurar Telegram.",
+    });
   if (request.headers.get("authorization") !== "Bearer " + env.PRESENTER_KEY)
     return reply(403, { error: "Revisa la clave del presentador." });
   let point;
@@ -46,12 +70,16 @@ export async function onRequest({ request, env }) {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
+        body: JSON.stringify({ chat_id: target.chat_id, text }),
         signal: AbortSignal.timeout(10000),
       },
     );
     const result = await sent.json();
-    if (sent.ok && result.ok) return reply(200, { sent: true });
+    if (sent.ok && result.ok)
+      return reply(200, {
+        sent: true,
+        ...(env.DB ? { recipient: target.name } : {}),
+      });
     if (sent.status === 429)
       return reply(429, {
         error: "Telegram pide esperar antes de enviar otra alerta.",

@@ -1,5 +1,6 @@
 import { parts } from "./device.js";
 import { createViewer } from "./viewer.js";
+import { setupTelegramSettings } from "./telegram-settings.js";
 
 import { circuitPanel, showConnection } from "./schematic.js";
 
@@ -60,6 +61,7 @@ let view = 0,
   mode = "demo",
   source = "demo",
   key = "",
+  recipientName = "Cuidador configurado",
   busy = false,
   message = "",
   map = "",
@@ -99,7 +101,9 @@ function draw() {
   });
   if (view === 0) {
     panel.innerHTML =
-      '<div class="card"><p class="micro">CONTROL DE ALERTA</p><div class="line">Canal<strong id="channel"></strong></div><div class="line">Ubicación<strong id="location"></strong></div><button id="sos" class="primary"></button><p role="status" class="notice" id="notice"></p></div>';
+      '<div class="card"><p class="micro">CONTROL DE ALERTA</p><div class="line">Canal<strong id="channel"></strong></div><div class="line" id="recipientLine">Destinatario<strong id="recipient"></strong></div><div class="line">Ubicación<strong id="location"></strong></div><button id="sos" class="primary"></button><p role="status" class="notice" id="notice"></p></div>';
+    $("#recipientLine").hidden = mode !== "live";
+    $("#recipient").textContent = recipientName;
     $("#channel").textContent =
       mode === "live" ? "Telegram" : "Simulación local";
     $("#location").textContent =
@@ -255,21 +259,32 @@ $("#settings").onclick = async () => {
   $("#source").value = source;
   $("#mode").value = mode;
   $("#key").value = key;
-  $("#keyBox").hidden = mode !== "live";
+  $("#keyBox").hidden = false;
   $("#configInfo").textContent = "Consultando conexión…";
   config.showModal();
   try {
     const r = await fetch("/api/alert", { cache: "no-store" });
-    ready = r.ok && (await r.json()).ready;
+    const state = await r.json();
+    ready = r.ok && state.ready;
+    $("#configInfo").textContent = state.hosted
+      ? "Introduce la clave del equipo para consultar o cambiar el destinatario."
+      : location.hostname === "localhost" || location.hostname === "127.0.0.1"
+        ? "En este equipo puedes usar Conectar Telegram.cmd. La vinculación desde la web funciona en la versión publicada."
+        : "Falta configurar Telegram y DB en Cloudflare.";
   } catch {
     ready = false;
   }
   $("#mode").options[1].disabled = !ready;
-  $("#configInfo").textContent = ready
-    ? "Telegram está configurado. El envío requiere la clave del presentador."
-    : "Para vincular tu celular, abre Conectar Telegram.cmd en la carpeta del proyecto. Cuando termines, vuelve a abrir Configuración.";
+  if (ready)
+    $("#configInfo").textContent =
+      "Telegram está disponible. Introduce la clave del equipo para enviar alertas o cambiar el destinatario.";
 };
-$("#mode").onchange = () => ($("#keyBox").hidden = $("#mode").value !== "live");
+setupTelegramSettings((value, name) => {
+  if (name) recipientName = name;
+  ready = value;
+  $("#mode").options[1].disabled = !value;
+  if (value) $("#mode").value = "live";
+});
 $("#apply").onclick = () => {
   if ($("#mode").value === "live" && (!ready || !$("#key").value.trim())) {
     $("#configInfo").textContent =
@@ -278,7 +293,7 @@ $("#apply").onclick = () => {
   }
   mode = $("#mode").value;
   source = $("#source").value;
-  key = mode === "live" ? $("#key").value.trim() : "";
+  key = $("#key").value.trim();
   message = "";
   map = "";
   config.close();
@@ -352,7 +367,9 @@ async function alertSOS() {
       const data = await r.json();
       if (!r.ok || !data.sent)
         throw new Error(data.error || "Envío sin confirmar. Revisa el chat.");
-      message = "Telegram aceptó la alerta de prueba.";
+      message = data.recipient
+        ? "Telegram aceptó la alerta para " + data.recipient + "."
+        : "Telegram aceptó la alerta de prueba.";
     } else {
       message =
         "Ensayo completado. El mapa está listo. No se envió un mensaje.";
@@ -374,3 +391,19 @@ async function alertSOS() {
   }
 }
 draw();
+setInterval(async () => {
+  if (mode !== "live" || !key || document.hidden) return;
+  try {
+    const r = await fetch("/api/telegram", {
+      headers: { Authorization: "Bearer " + key },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (data.recipient) {
+      recipientName = data.recipient;
+      if ($("#recipient")) $("#recipient").textContent = recipientName;
+    }
+  } catch {}
+}, 8000);

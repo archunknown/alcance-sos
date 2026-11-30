@@ -3,6 +3,8 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
 import { onRequest } from "./functions/api/alert.js";
+import { onRequest as configureTelegram } from "./functions/api/telegram.js";
+import { onRequest as telegramHook } from "./functions/api/telegram-hook.js";
 import { parseEnv } from "node:util";
 
 const root = resolve("dist");
@@ -16,7 +18,12 @@ const types = {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (url.pathname === "/api/alert") {
+    const routes = {
+      "/api/alert": onRequest,
+      "/api/telegram": configureTelegram,
+      "/api/telegram-hook": telegramHook,
+    };
+    if (routes[url.pathname]) {
       let body = "";
       for await (const chunk of req) {
         body += chunk;
@@ -38,7 +45,7 @@ const server = createServer(async (req, res) => {
       } catch (error) {
         if (error.code !== "ENOENT") throw error;
       }
-      const result = await onRequest({
+      const result = await routes[url.pathname]({
         request: new Request(url, reqData),
         env: { ...process.env, ...pairing },
       });

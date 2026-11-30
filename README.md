@@ -35,7 +35,7 @@ Los once conjuntos del visor agrupan materiales. La interfaz auxiliar representa
 
 El número de unidades y compras depende de qué incluya cada kit. Los modelos del visor son ilustrativos. Para construir una unidad habría que definir el esquema y comprobar la alimentación de cada módulo, en especial los picos de corriente del SIM800L.
 
-## Conectar un celular a Telegram
+## Conectar un celular a Telegram en localhost
 
 1. Abre **Conectar Telegram.cmd** con doble clic desde el Explorador de Windows. En la terminal del proyecto también puedes ejecutar **npm.cmd run telegram:setup**.
 2. Crea un bot dedicado con [@BotFather](https://t.me/BotFather) usando **/newbot**, o utiliza el que ya tengas para la exposición. Pega el token en el asistente local. La terminal oculta lo que escribes.
@@ -48,4 +48,20 @@ El enlace de vinculación vence en tres minutos. Si cancelas o el enlace vence, 
 
 - `npm.cmd test` comprueba la vinculación del chat privado, la autorización, los datos del mapa y las respuestas de Telegram usando un servicio simulado.
 - `npm.cmd run build` prepara el sitio en `dist/` con la librería 3D local.
-- Para la publicación acordada en Cloudflare Pages, el directorio raíz es el del repositorio, el comando de compilación es `npm run build` y la salida es `dist`. La función de Pages reside en `functions/api/alert.js`. Configura las tres variables como secretos en el entorno de producción antes de desplegar.
+
+## Publicar en Cloudflare Pages
+
+1. En **Workers & Pages**, crea una aplicación de **Pages** conectada al repositorio GitHub **archunknown/alcance-sos**.
+2. Configura rama **main**, framework **None**, comando **npm run build** y directorio de salida **dist**. La raíz del proyecto es la del repositorio.
+3. En **Storage & Databases > D1**, crea una base de datos llamada **alcance-sos**.
+4. Regresa al proyecto de Pages y abre **Settings > Bindings > Add > D1 database**. El nombre de variable debe ser exactamente **DB**. Elige la base de datos que acabas de crear. La aplicación crea las tablas al iniciar la configuración.
+5. En **Settings > Variables and Secrets**, añade dos secretos al entorno **Production**.
+   - **TELEGRAM_BOT_TOKEN** contiene el token de BotFather.
+   - **PRESENTER_KEY** contiene una clave larga que el equipo compartirá para gestionar las alertas.
+6. En **Deployments**, vuelve a desplegar la rama **main** para aplicar el binding y los secretos.
+7. Abre la dirección HTTPS de producción. En **Configuración**, escribe la clave del equipo y pulsa **Vincular mi Telegram**. El destinatario abre el enlace o escanea el QR y pulsa **Iniciar**. El nombre aparece al completar la vinculación.
+8. Pulsa **Aplicar** y luego **Enviar SOS por Telegram** desde **01 Prototipo**. Comprueba el mensaje y el mapa en el celular.
+
+El destinatario queda guardado en D1. Cualquier integrante con la clave puede consultar el destinatario actual y sustituirlo desde la misma web. Cada vinculación usa un enlace de tres minutos y un solo uso. La configuración compartida funciona en la dirección de producción asociada al bot. Los secretos se introducen en Cloudflare y la web recibe únicamente el enlace y el QR. Cada navegador inicia en simulación.
+
+El envío y la recepción del webhook usan Pages Functions. Conecta el repositorio mediante Git o despliega con Wrangler para que Cloudflare compile también las funciones.

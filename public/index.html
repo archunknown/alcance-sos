@@ -85,9 +85,32 @@
         <option value="live">Telegram del cuidador</option>
       </select>
       <div id="keyBox" hidden>
-        <label for="key">Clave del presentador</label
+        <label for="key">Clave compartida del equipo</label
         ><input id="key" type="password" autocomplete="off" />
       </div>
+      <section class="pairing" aria-label="Destinatario de Telegram">
+        <h3>Celular destinatario</h3>
+        <p>
+          Vincular una cuenta cambia el destinatario de las alertas para todo el
+          equipo.
+        </p>
+        <div class="pair-actions">
+          <button id="checkRecipient" class="quiet" type="button">
+            Consultar destinatario</button
+          ><button id="pairButton" class="quiet" type="button">
+            Vincular mi Telegram
+          </button>
+        </div>
+        <p id="pairStatus" role="status"></p>
+        <div id="pairLinkBox" hidden>
+          <img
+            id="pairImage"
+            width="190"
+            height="190"
+            alt="Código QR para vincular el Telegram destinatario"
+          /><a id="pairLink" target="_blank" rel="noopener">Abrir Telegram</a>
+        </div>
+      </section>
       <button id="apply" class="primary">Aplicar</button>
     </dialog>
     <script type="module" src="./app.js"></script>
