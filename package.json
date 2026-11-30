@@ -1,0 +1,18 @@
+{
+  "name": "alcance-sos",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.dev.vars server.mjs",
+    "build": "node build.mjs",
+    "telegram:chats": "node --env-file-if-exists=.dev.vars scripts/chats.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

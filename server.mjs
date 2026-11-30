@@ -1,0 +1,62 @@
+import "./build.mjs";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { resolve, sep, extname } from "node:path";
+import { onRequest } from "./functions/api/alert.js";
+
+const root = resolve("dist");
+const port = Number(process.env.PORT || 4173);
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+};
+const server = createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/api/alert") {
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 4096) {
+          res.writeHead(413).end();
+          return;
+        }
+      }
+      const reqData = { method: req.method, headers: req.headers };
+      if (body) reqData.body = body;
+      const result = await onRequest({
+        request: new Request(url, reqData),
+        env: process.env,
+      });
+      res
+        .writeHead(result.status, Object.fromEntries(result.headers))
+        .end(await result.text());
+      return;
+    }
+    const file = resolve(
+      root,
+      "." +
+        decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname),
+    );
+    if (!file.startsWith(root + sep)) {
+      res.writeHead(403).end();
+      return;
+    }
+    const data = await readFile(file);
+    res
+      .writeHead(200, {
+        "Content-Type":
+          (types[extname(file)] || "application/octet-stream") +
+          "; charset=utf-8",
+      })
+      .end(data);
+  } catch {
+    if (!res.headersSent) res.writeHead(404);
+    res.end();
+  }
+});
+server.listen(port, "127.0.0.1", () =>
+  console.log("Alcance SOS · http://127.0.0.1:" + port),
+);
