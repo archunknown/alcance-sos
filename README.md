@@ -16,13 +16,14 @@ Abre la dirección local que indique la terminal y mantenla abierta durante la e
 ## Presentar en clase
 
 1. En **Prototipo**, gira el dispositivo arrastrándolo. Pulsa el botón naranja de la maqueta o **Probar botón SOS**. También puedes usar Tab y Enter. En simulación, el resultado incluye un enlace a un punto de prueba en el centro de Lima.
-2. Pulsa **→** para abrir **Despiece**. Selecciona un conjunto en la escena o en la lista para aislarlo. Arrastra para ver el reverso y usa la rueda o los controles de zoom para acercarte. Pulsa **Esc** o **Volver al despiece** para recuperar la vista general.
-3. Pulsa **→** para llegar a **Señal**. Reproduce el recorrido completo o elige un paso. **←** vuelve a la vista anterior.
-4. En **Configuración**, puedes cambiar el punto de prueba por la ubicación del equipo. El navegador pide permiso al activar el SOS. En el celular, la ubicación requiere HTTPS o localhost.
+2. Abre **Circuito** para ver el montaje de servicio sin carcasa ni tapa, con las piezas espaciadas para la inspección. Elige un conductor en la maqueta, la lista o el esquema para seguirlo entre dos terminales.
+3. Pulsa **→** para abrir **Despiece**. Selecciona un conjunto en la escena o en la lista para aislarlo. Arrastra para ver el reverso y usa la rueda o los controles de zoom para acercarte. Pulsa **Esc** o **Volver al despiece** para recuperar la vista general.
+4. Pulsa **→** para llegar a **Señal**. Reproduce el recorrido completo o elige un paso. **←** vuelve a la vista anterior.
+5. En **Configuración**, puedes cambiar el punto de prueba por la ubicación del equipo. El navegador pide permiso al activar el SOS. En el celular, la ubicación requiere HTTPS o localhost.
 
 ## Qué se compraría para la maqueta física
 
-Los diez conjuntos del visor agrupan materiales. Una posible compra para una unidad incluiría:
+Los once conjuntos del visor agrupan materiales. La interfaz auxiliar representa un divisor resistivo para RX del GSM y un MOSFET lógico con resistencia de descarga para el zumbador piezoeléctrico activo. El diseño propone un conjunto de carga y protección con salidas reguladas de 5 V y 4 V, GPS en placa compatible con alimentación de 5 V y UART de 3,3 V, pulsador con pull-up interno y masa común. El RX del GPS queda libre para lectura unidireccional. La rama del módem usa conductores de potencia soldados. Las conexiones y los terminales son una propuesta didáctica entre módulos y deben contrastarse con la variante real antes del montaje. Una posible compra para una unidad incluiría:
 
 | Función | Materiales orientativos |
 | --- | --- |

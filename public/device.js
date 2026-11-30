@@ -2,6 +2,9 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { boardSurface } from "./board-finish.js";
 
+import { connections, home } from "./connections.js";
+import { makeHarness } from "./harness.js";
+
 export const parts = [
   [
     "Carcasa",
@@ -35,7 +38,11 @@ export const parts = [
   ["Zumbador", "Emite una confirmación sonora al activar el botón."],
   [
     "Cableado",
-    "Los conductores unen alimentación, pulsador y módulos de comunicación.",
+    "Jumpers con terminales macho o hembra unen las señales. La batería y la línea de potencia del módem usan conductores dedicados.",
+  ],
+  [
+    "Interfaz",
+    "Una placa auxiliar reúne el divisor de tensión de la entrada RX del GSM y el transistor que acciona el zumbador.",
   ],
 ];
 const mats = new Map();
@@ -130,7 +137,7 @@ function pins(g, x, y, count, pitch) {
     g,
     x,
     y + ((count - 1) * pitch) / 2,
-    -0.065,
+    0.078,
     0.08,
     count * pitch,
     0.06,
@@ -149,7 +156,7 @@ function pins(g, x, y, count, pitch) {
   );
   const transform = new T.Matrix4();
   for (let i = 0; i < count; i++) {
-    lead.setMatrixAt(i, transform.makeTranslation(x, y + i * pitch, -0.051));
+    lead.setMatrixAt(i, transform.makeTranslation(x, y + i * pitch, 0.071));
     transform.makeRotationX(Math.PI / 2).setPosition(x, y + i * pitch, 0.045);
     solder.setMatrixAt(i, transform);
   }
@@ -194,8 +201,19 @@ export function makeDevice() {
     root.add(g);
     return g;
   });
-  const [base, lid, button, esp, gps, gsm, battery, power, buzzer, wires] =
-    groups;
+  const [
+    base,
+    lid,
+    button,
+    esp,
+    gps,
+    gsm,
+    battery,
+    power,
+    buzzer,
+    wires,
+    auxiliary,
+  ] = groups;
   box(base, 0, 0, -0.42, 2.86, 4.44, 0.29, shell, 0.14);
   for (const x of [-1, 1]) {
     box(base, x * 1.355, 0, -0.07, 0.14, 4.15, 0.62, shell, 0.06);
@@ -378,71 +396,36 @@ export function makeDevice() {
   for (const x of [-0.095, 0.095])
     disc(buzzer, x, 0, -0.145, 0.019, 0.14, steel, 12);
   print(buzzer, "+", 0.119, 0.086, 0.112, 0.075, 0.071);
-  const home = [
-    [0, 0, 0],
-    [0, 0, 0.38],
-    [0, 1.06, 0.53],
-    [-0.59, -0.63, 0.03],
-    [0.61, -0.96, 0.025],
-    [0.59, 0.17, 0.002],
-    [0, 1.26, -0.13],
-    [-0.73, -1.65, 0],
-    [0.79, 1.61, 0.06],
-    [0, 0, 0],
-  ];
-  const routes = [
-    [
-      [0, 1.06, 0.47],
-      [-0.6, 1.12, 0.35],
-      [-1.08, 0.79, 0.21],
-      [-1.06, -0.22, 0.14],
-    ],
-    [
-      [0.03, 1.06, 0.44],
-      [-0.46, 1.19, 0.29],
-      [-1.18, 0.75, 0.18],
-      [-1.09, -0.34, 0.14],
-    ],
-    [
-      [0.3, -0.92, 0.1],
-      [0.12, -0.97, 0.18],
-      [-0.06, -0.82, 0.18],
-      [-0.15, -0.64, 0.12],
-    ],
-    [
-      [0.18, 0.15, 0.09],
-      [-0.01, 0.19, 0.18],
-      [-0.15, -0.13, 0.12],
-    ],
-    [
-      [0.25, 1.42, -0.02],
-      [1.1, 1.18, 0.04],
-      [1.17, -1.68, 0.12],
-      [-0.45, -1.68, 0.1],
-    ],
-    [
-      [-0.69, -1.47, 0.08],
-      [-0.87, -1.35, 0.12],
-      [-1.03, -1.13, 0.12],
-    ],
-    [
-      [0.8, 1.61, 0.08],
-      [0.74, 1.05, 0.1],
-      [0.16, 0.76, 0.18],
-      [-0.15, -0.28, 0.12],
-    ],
-  ];
-  routes.forEach((p, i) =>
-    path(
-      wires,
-      p,
-      mat(
-        [0xea8a68, 0x363d3c, 0xebc965, 0x78a6aa, 0xce7057, 0xede2a5, 0x718e9b][
-          i
-        ],
-      ),
-    ),
-  );
+  pcb(auxiliary, 0.81, 0.47, 0x615436, "INTERFAZ");
+  chip(auxiliary, 0.13, -0.043, 0.11, 0.105, 2);
+  for (const [x, y] of [
+    [-0.16, -0.07],
+    [-0.045, -0.07],
+    [0.11, 0.13],
+  ])
+    passive(auxiliary, x, y);
+  print(auxiliary, "UART / BUZ", -0.055, -0.17, 0.037, 0.38, 0.037);
+  // Add the actual mating contacts to the modules as separate geometry.
+  const seen = new Set();
+  for (const c of connections)
+    for (const end of [c.a, c.b]) {
+      if (end.mate !== "socket" && end.mate !== "pad") continue;
+      const id = end.group + ":" + end.at.join(",");
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const g = groups[end.group],
+        [x, y, z] = end.at;
+      if (end.mate === "pad") {
+        disc(g, x, y, z - 0.004, 0.042, 0.012, gold, 14);
+      } else {
+        for (const sign of [-1, 1]) {
+          box(g, x + sign * 0.029, y, z, 0.012, 0.071, 0.062, black);
+          box(g, x, y + sign * 0.029, z, 0.047, 0.012, 0.062, black);
+        }
+        box(g, x, y, z - 0.012, 0.034, 0.034, 0.009, gold);
+      }
+    }
+  const harness = makeHarness(wires);
   groups.forEach((g, i) => g.position.fromArray(home[i]));
-  return { root, groups, home };
+  return { root, groups, home, harness };
 }

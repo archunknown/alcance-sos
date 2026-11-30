@@ -1,6 +1,8 @@
 import { parts } from "./device.js";
 import { createViewer } from "./viewer.js";
 
+import { circuitPanel, showConnection } from "./schematic.js";
+
 const $ = (s) => document.querySelector(s);
 const config = $("#config"),
   panel = $("#panel");
@@ -10,8 +12,12 @@ const pages = [
     "Un botón al alcance de la mano para pedir ayuda y compartir la ubicación con un cuidador.",
   ],
   [
+    "Circuito",
+    "Montaje sin carcasa. Compara los terminales del modelo 3D con el esquema de interconexión.",
+  ],
+  [
     "Pieza por<br> pieza",
-    "El montaje se organiza en diez conjuntos. Selecciona uno para verlo por separado y girarlo.",
+    "El montaje se organiza en once conjuntos. Selecciona uno para verlo por separado y girarlo.",
   ],
   [
     "Recorrido de<br> la alerta",
@@ -47,6 +53,7 @@ const sequence = [
 ];
 let view = 0,
   part = -1,
+  connection = -1,
   step = 0,
   viewer,
   ready = false,
@@ -72,11 +79,13 @@ function result() {
   }
 }
 function draw() {
-  $("#chapter").textContent = "0" + (view + 1) + " / 03";
+  document.body.classList.toggle("circuit-view", view === 1);
+  $("#chapter").textContent = "0" + (view + 1) + " / 04";
   $("#title").innerHTML = pages[view][0] + "<span>.</span>";
   $("#intro").textContent = pages[view][1];
   $("#angle").textContent = [
     "Perspectiva",
+    "Montaje abierto",
     "Vista de conjunto",
     "Circuito de alerta",
   ][view];
@@ -101,6 +110,9 @@ function draw() {
     $("#sos").onclick = alertSOS;
     result();
   } else if (view === 1) {
+    circuitPanel(panel, selectConnection);
+    selectConnection(connection);
+  } else if (view === 2) {
     panel.innerHTML =
       '<div class="card"><p class="micro">CONJUNTOS DEL PROTOTIPO</p><div class="parts"></div><p class="detail" id="detail" aria-live="polite"></p><button class="quiet" id="overview" hidden>Volver al despiece</button></div>';
     $("#overview").onclick = leaveInspection;
@@ -139,6 +151,11 @@ function draw() {
     };
   }
 }
+function selectConnection(i) {
+  connection = i;
+  viewer?.selectWire(i);
+  showConnection(panel, i);
+}
 function stop() {
   clearInterval(timer);
   timer = null;
@@ -171,9 +188,10 @@ function selectStep(i) {
     .forEach((b, j) => b.setAttribute("aria-pressed", j === i));
 }
 function change(i) {
-  if (i < 0 || i > 2 || i === view) return;
+  if (i < 0 || i >= pages.length || i === view) return;
   stop();
   view = i;
+  connection = -1;
   part = -1;
   viewer?.change(i);
   draw();
@@ -181,8 +199,8 @@ function change(i) {
 try {
   viewer = createViewer((i) => {
     if (view === 0 && i === 2) alertSOS();
-    if (view === 1) selectPart(i);
-  });
+    if (view === 2) selectPart(i);
+  }, selectConnection);
 } catch {
   const p = document.createElement("p");
   p.className = "unavailable";
@@ -197,8 +215,15 @@ $("#zoomIn").onclick = () => viewer?.zoom(1.2);
 $("#zoomOut").onclick = () => viewer?.zoom(1 / 1.2);
 $("#reset").onclick = () => viewer?.reset();
 window.addEventListener("keydown", (e) => {
-  if (config.open || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === "Escape" && view === 1 && part >= 0) leaveInspection();
+  if (
+    document.querySelector("dialog[open]") ||
+    e.target.closest("select, input") ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey
+  )
+    return;
+  if (e.key === "Escape" && view === 2 && part >= 0) leaveInspection();
   if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
     e.preventDefault();
     change(view + (e.key === "ArrowRight" ? 1 : -1));

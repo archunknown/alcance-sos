@@ -491,3 +491,118 @@ input {
 #sample a {
   color: var(--acid);
 }
+.circuit-view main {
+  grid-template-columns: minmax(0, 1fr) clamp(375px, 39vw, 620px);
+}
+.circuit-view aside {
+  padding: 18px clamp(16px, 2.2vw, 34px);
+  justify-content: flex-start;
+  overflow-y: auto;
+  max-height: calc(100svh - 151px);
+  min-height: 540px;
+}
+.circuit-view h1 {
+  font-size: clamp(2rem, 3.3vw, 3.2rem);
+  margin: 6px 0;
+}
+.circuit-view .intro {
+  font-size: 0.94rem;
+  margin: 4px 0 13px;
+}
+.scheme-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  gap: 12px;
+}
+.scheme-head h2 {
+  font-size: 1.15rem;
+}
+.wire-label {
+  display: block;
+  margin: 10px 0 4px;
+  color: var(--dim);
+  font-size: 0.85rem;
+}
+.wire-detail {
+  font-size: 0.84rem;
+  color: var(--text);
+  margin: 8px 0;
+}
+.sheet-wrap,
+.inner-diagram {
+  background: #101b1a;
+  border: 1px solid #3f534b;
+  border-radius: 8px;
+}
+.sheet,
+.inner-diagram {
+  width: 100%;
+  display: block;
+}
+.sheet text {
+  font:
+    11px "Segoe UI",
+    sans-serif;
+  fill: #e1e8dd;
+}
+.sheet text.sheet-section {
+  fill: var(--acid);
+  font:
+    600 10px Consolas,
+    monospace;
+  letter-spacing: 1px;
+}
+.sheet .hit {
+  fill: transparent;
+}
+.sheet .net {
+  cursor: pointer;
+}
+.sheet .net:hover .hit,
+.sheet .net.chosen .hit {
+  fill: #344938;
+}
+.sheet .net.chosen path {
+  stroke-width: 4;
+}
+.inside {
+  margin-top: 9px;
+  font-size: 0.86rem;
+}
+.inside summary {
+  cursor: pointer;
+  color: var(--dim);
+}
+.inner-diagram {
+  margin-top: 7px;
+  color: #d8e4d7;
+}
+.schema-modal {
+  width: min(92vw, 650px);
+  max-height: 91svh;
+  overflow: auto;
+}
+.schema-modal .sheet-wrap {
+  margin-top: 10px;
+}
+@media (max-width: 780px) {
+  .circuit-view aside {
+    min-height: 0;
+    max-height: none;
+  }
+  footer nav {
+    width: 100%;
+    justify-content: space-around;
+    gap: 2px;
+  }
+  footer .tab {
+    padding: 8px 4px;
+    font-size: 0.87rem;
+  }
+  footer .tab small {
+    margin-right: 2px;
+  }
+}

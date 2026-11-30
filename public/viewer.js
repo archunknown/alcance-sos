@@ -3,7 +3,9 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 import { makeDevice, parts } from "./device.js";
 
-export function createViewer(onPick) {
+import { service } from "./connections.js";
+
+export function createViewer(onPick, onWire) {
   const host = document.querySelector("#viewport"),
     labels = document.querySelector("#labels");
   const renderer = new T.WebGLRenderer({
@@ -35,7 +37,7 @@ export function createViewer(onPick) {
     l.position.set(x, y, z);
     scene.add(l);
   }
-  const { root, groups, home } = makeDevice();
+  const { root, groups, home, harness } = makeDevice();
   scene.add(root);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enablePan = false;
@@ -51,7 +53,7 @@ export function createViewer(onPick) {
     return el;
   });
   const bounds = groups.map((g) => {
-    const b = new T.Box3().setFromObject(g);
+    const b = new T.Box3().setFromObject(g, g.userData.part === 9);
     return {
       center: b.getCenter(new T.Vector3()).sub(g.position),
       size: b.getSize(new T.Vector3()),
@@ -67,10 +69,11 @@ export function createViewer(onPick) {
     targetHeight = 6.6,
     height = 6.6,
     blending = false;
+  let servicePose = 0;
   const look = new T.Vector3(3.2, -3, 10),
     face = new T.Vector3(0.05, -0.15, 11);
   function layout() {
-    const exploded = view === 1;
+    const exploded = view === 2;
     const cols = aspect > 1.52 ? 5 : aspect > 0.96 ? 4 : 3,
       rows = Math.ceil(parts.length / cols);
     const sx = 2.45,
@@ -82,6 +85,12 @@ export function createViewer(onPick) {
       scales[i] = exploded
         ? Math.min(1.6, 1.77 / Math.max(bounds[i].size.x, bounds[i].size.y))
         : 1;
+      if (view === 1) {
+        scales[i] = i < 2 ? 0 : 1;
+        destinations[i].fromArray(service[i]);
+        targetHeight = Math.max(8.1, 6.0 / aspect);
+        return;
+      }
       if (!exploded) {
         destinations[i].fromArray(home[i]);
         return;
@@ -167,6 +176,12 @@ export function createViewer(onPick) {
     );
     const hit = ray.intersectObjects(pickable, true)[0];
     if (!hit) return;
+    if (view === 1) {
+      let lead = hit.object;
+      while (lead && lead.userData.connection === undefined) lead = lead.parent;
+      if (lead) onWire(lead.userData.connection);
+      return;
+    }
     let item = hit.object;
     while (item && item.userData.part === undefined) item = item.parent;
     if (item) onPick(item.userData.part);
@@ -177,6 +192,8 @@ export function createViewer(onPick) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const t = reduced ? 1 : 1 - Math.exp(-dt * 6);
+    servicePose = T.MathUtils.lerp(servicePose, view === 1 ? 1 : 0, t);
+    harness.pose(servicePose);
     height = T.MathUtils.lerp(height, targetHeight, t);
     camera.top = height / 2;
     camera.bottom = -height / 2;
@@ -184,7 +201,7 @@ export function createViewer(onPick) {
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
     if (blending) {
-      const desired = view === 1 && inspected < 0 ? face : look;
+      const desired = view === 2 && inspected < 0 ? face : look;
       camera.position.lerp(desired, t);
       camera.zoom = T.MathUtils.lerp(camera.zoom, 1, t);
       if (
@@ -196,11 +213,11 @@ export function createViewer(onPick) {
     controls.update();
     root.rotation.z = T.MathUtils.lerp(
       root.rotation.z,
-      view === 1 && inspected < 0 ? 0 : -0.29,
+      view === 2 && inspected < 0 ? 0 : -0.29,
       t,
     );
     root.position.y =
-      (view === 1 && inspected < 0) || reduced
+      (view === 2 && inspected < 0) || reduced
         ? 0
         : Math.sin(now / 1400) * 0.045;
     groups.forEach((g, i) => {
@@ -211,7 +228,7 @@ export function createViewer(onPick) {
     scene.updateMatrixWorld();
     renderer.render(scene, camera);
     tags.forEach((tag, i) => {
-      tag.hidden = view !== 1 || inspected >= 0;
+      tag.hidden = view !== 2 || inspected >= 0;
       if (tag.hidden) return;
       const g = groups[i];
       projected.copy(bounds[i].center);
@@ -228,13 +245,15 @@ export function createViewer(onPick) {
     change(value) {
       view = value;
       inspected = -1;
+      harness.select(-1);
       layout();
       reset();
       highlight(-1);
     },
     highlight,
+    selectWire: (i) => harness.select(i),
     inspect(i) {
-      if (view !== 1 || inspected === i) return;
+      if (view !== 2 || inspected === i) return;
       inspected = i;
       layout();
       reset();
