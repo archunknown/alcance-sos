@@ -11,6 +11,7 @@ for (const file of ["three.module.min.js", "three.core.min.js"]) {
 }
 for (const file of [
   "controls/OrbitControls.js",
+  "environments/RoomEnvironment.js",
   "geometries/RoundedBoxGeometry.js",
 ]) {
   await copyFile(

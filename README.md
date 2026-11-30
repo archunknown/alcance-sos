@@ -16,9 +16,23 @@ Abre la dirección local que indique la terminal y mantenla abierta durante la e
 ## Presentar en clase
 
 1. En **Prototipo**, gira el dispositivo arrastrándolo. Pulsa el botón naranja de la maqueta o **Probar botón SOS**. También puedes usar Tab y Enter. En simulación, el resultado incluye un enlace a un punto de prueba en el centro de Lima.
-2. Pulsa **→** para abrir **Despiece**. Selecciona una de las diez piezas para iluminarla y leer su función.
+2. Pulsa **→** para abrir **Despiece**. Selecciona un conjunto en la escena o en la lista para aislarlo. Arrastra para ver el reverso y usa la rueda o los controles de zoom para acercarte. Pulsa **Esc** o **Volver al despiece** para recuperar la vista general.
 3. Pulsa **→** para llegar a **Señal**. Reproduce el recorrido completo o elige un paso. **←** vuelve a la vista anterior.
 4. En **Configuración**, puedes cambiar el punto de prueba por la ubicación del equipo. El navegador pide permiso al activar el SOS. En el celular, la ubicación requiere HTTPS o localhost.
+
+## Qué se compraría para la maqueta física
+
+Los diez conjuntos del visor agrupan materiales. Una posible compra para una unidad incluiría:
+
+| Función | Materiales orientativos |
+| --- | --- |
+| Control y localización | Una placa ESP32 de desarrollo y un módulo GPS NEO-6M con antena. Las dos placas se adquieren ensambladas. |
+| Comunicación | Un módulo SIM800L con antena y una micro-SIM activa de un operador con cobertura 2G en el lugar de la prueba. |
+| Interacción | Un pulsador momentáneo y un zumbador adecuado para el circuito. |
+| Alimentación | Una batería recargable y la electrónica de carga, protección y regulación que requieran las placas elegidas. Estas funciones pueden venir integradas o repartidas en varios módulos. |
+| Montaje | Una placa perforada, varios cables y conectores, una caja con tapa y los tornillos o separadores para fijar las placas. |
+
+El número de unidades y compras depende de qué incluya cada kit. Los modelos del visor son ilustrativos. Para construir una unidad habría que definir el esquema y comprobar la alimentación de cada módulo, en especial los picos de corriente del SIM800L.
 
 ## Conectar un celular a Telegram
 

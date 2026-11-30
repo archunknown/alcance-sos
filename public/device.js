@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
+import { boardSurface } from "./board-finish.js";
 
 export const parts = [
   [
@@ -120,43 +121,70 @@ function screw(g, x, y, z) {
   box(g, x, y, z + 0.024, 0.018, 0.092, 0.006, black);
 }
 function pcb(g, w, h, color, id) {
-  box(g, 0, 0, 0, w, h, 0.065, mat(color), 0.04);
-  for (const x of [-1, 1])
-    for (const y of [-1, 1]) {
-      disc(
-        g,
-        x * (w / 2 - 0.085),
-        y * (h / 2 - 0.085),
-        0.037,
-        0.047,
-        0.009,
-        gold,
-        12,
-      );
-      disc(
-        g,
-        x * (w / 2 - 0.085),
-        y * (h / 2 - 0.085),
-        0.043,
-        0.022,
-        0.008,
-        black,
-        12,
-      );
-    }
-  for (let i = 0; i < 9; i++) {
-    const x = ((i % 3) - 1) * w * 0.19,
-      y = (Math.floor(i / 3) - 1) * h * 0.22;
-    box(g, x, y, 0.055, 0.09, 0.055, 0.04, black);
-    box(g, x + 0.058, y, 0.052, 0.027, 0.06, 0.03, steel);
-    box(g, x - 0.058, y, 0.052, 0.027, 0.06, 0.03, steel);
-  }
-  print(g, id, 0, -h / 2 + 0.11, 0.04, w * 0.56, 0.105);
+  box(g, 0, 0, 0, w, h, 0.065, mat(0x827652), 0.018);
+  for (const reverse of [false, true])
+    boardSurface(g, w, h, color, id, reverse);
 }
-function pins(g, x, y, n, dy) {
-  box(g, x, y + ((n - 1) * dy) / 2, 0.065, 0.09, n * dy, 0.075, black);
-  for (let i = 0; i < n; i++)
-    box(g, x, y + i * dy, 0.09, 0.037, 0.037, 0.16, gold);
+function pins(g, x, y, count, pitch) {
+  box(
+    g,
+    x,
+    y + ((count - 1) * pitch) / 2,
+    -0.065,
+    0.08,
+    count * pitch,
+    0.06,
+    black,
+    0.012,
+  );
+  const lead = new T.InstancedMesh(
+    new T.BoxGeometry(0.026, 0.026, 0.19),
+    gold,
+    count,
+  );
+  const solder = new T.InstancedMesh(
+    new T.CylinderGeometry(0.022, 0.034, 0.026, 10),
+    steel,
+    count,
+  );
+  const transform = new T.Matrix4();
+  for (let i = 0; i < count; i++) {
+    lead.setMatrixAt(i, transform.makeTranslation(x, y + i * pitch, -0.051));
+    transform.makeRotationX(Math.PI / 2).setPosition(x, y + i * pitch, 0.045);
+    solder.setMatrixAt(i, transform);
+  }
+  g.add(lead, solder);
+}
+function passive(g, x, y, ceramic = false) {
+  box(g, x, y, 0.051, 0.077, 0.035, 0.028, steel);
+  box(g, x, y, 0.057, 0.053, 0.036, 0.026, ceramic ? mat(0xc09868) : black);
+}
+function chip(g, x, y, w, h, count) {
+  box(g, x, y, 0.082, w, h, 0.078, black, 0.014);
+  for (const side of [-1, 1])
+    for (let i = 0; i < count; i++)
+      box(
+        g,
+        x + (side * w) / 2,
+        y + h * ((i + 0.5) / count - 0.5),
+        0.055,
+        0.045,
+        (h / count) * 0.48,
+        0.033,
+        steel,
+      );
+  disc(g, x - w * 0.32, y + h * 0.3, 0.123, 0.012, 0.004, rim, 10);
+}
+function usbPort(g, x, y, w) {
+  // Four thin walls leave the socket open when viewed from the cable side.
+  box(g, x, y, 0.053, w, 0.2, 0.026, steel);
+  box(g, x, y, 0.155, w, 0.2, 0.026, steel);
+  for (const side of [-1, 1])
+    box(g, x + side * (w / 2 - 0.012), y, 0.104, 0.024, 0.2, 0.1, steel);
+  box(g, x, y + 0.06, 0.1, w - 0.035, 0.06, 0.09, black);
+  box(g, x, y - 0.026, 0.09, w * 0.68, 0.12, 0.021, black);
+  for (let i = -2; i <= 2; i++)
+    box(g, x + i * 0.037, y - 0.048, 0.103, 0.014, 0.069, 0.006, gold);
 }
 export function makeDevice() {
   const root = new T.Group();
@@ -237,22 +265,78 @@ export function makeDevice() {
   disc(button, 0, 0, 0.07, 0.597, 0.11, mat(0x984734));
   disc(button, 0, 0, 0.15, 0.54, 0.14, mat(0xf16e51, 0.09, 0.34), 64);
   print(button, "SOS", 0, 0, 0.226, 0.76, 0.285, "#fff5db");
-  pcb(esp, 1.07, 1.58, 0x1f443e, "ESP32");
-  pins(esp, -0.43, -0.56, 10, 0.122);
-  pins(esp, 0.43, -0.56, 10, 0.122);
+  disc(button, 0, 0, -0.1, 0.31, 0.12, black);
+  for (const x of [-0.17, 0.17])
+    box(button, x, 0, -0.21, 0.072, 0.031, 0.14, steel);
+  pcb(esp, 1.07, 1.58, 0x18342f, "ESP32");
+  for (const side of [-1, 1]) pins(esp, side * 0.45, -0.618, 15, 0.087);
+  box(esp, 0, 0.25, 0.071, 0.67, 0.91, 0.054, mat(0x27403c), 0.015);
   box(esp, 0, 0.12, 0.13, 0.64, 0.71, 0.17, steel, 0.04);
-  print(esp, "ESP32", 0, 0.14, 0.22, 0.47, 0.12, "#343c3b");
-  box(esp, 0, -0.75, 0.11, 0.42, 0.27, 0.16, steel, 0.043);
-  box(esp, 0, -0.8, 0.202, 0.29, 0.09, 0.012, black, 0.005);
-  for (let i = 0; i < 5; i++)
-    box(esp, -0.23 + i * 0.1, 0.59, 0.051, 0.045, 0.22, 0.018, gold);
+  print(esp, "ESP32-WROOM", 0, 0.19, 0.218, 0.53, 0.08, "#35403d");
+  print(esp, "Wi-Fi  /  Bluetooth", 0, 0.07, 0.219, 0.46, 0.052, "#4c5450");
+  const antennaTrack = [[-0.27, 0.51]];
+  for (let i = 0; i < 5; i++) {
+    const x = -0.27 + i * 0.105;
+    antennaTrack.push(
+      [x, 0.66],
+      [x + 0.052, 0.66],
+      [x + 0.052, 0.53],
+      [x + 0.105, 0.53],
+    );
+  }
+  for (let i = 1; i < antennaTrack.length; i++) {
+    const [x, y] = antennaTrack[i],
+      [u, v] = antennaTrack[i - 1];
+    box(
+      esp,
+      (x + u) / 2,
+      (y + v) / 2,
+      0.102,
+      Math.abs(x - u) + 0.017,
+      Math.abs(y - v) + 0.017,
+      0.009,
+      gold,
+    );
+  }
+  usbPort(esp, 0, -0.73, 0.35);
+  chip(esp, 0, -0.39, 0.18, 0.19, 5);
+  for (const side of [-1, 1]) {
+    box(esp, side * 0.31, -0.59, 0.067, 0.115, 0.13, 0.065, steel, 0.015);
+    disc(esp, side * 0.31, -0.59, 0.109, 0.04, 0.03, black);
+    print(esp, side < 0 ? "EN" : "BOOT", side * 0.3, -0.71, 0.04, 0.12, 0.041);
+    for (let i = 0; i < 3; i++)
+      passive(esp, side * 0.2, -0.27 - i * 0.077, i % 2 === 0);
+  }
   pcb(gps, 0.97, 0.9, 0x2c637c, "NEO-6M");
   box(gps, 0, 0.06, 0.12, 0.64, 0.59, 0.14, mat(0xc3a16d), 0.05);
   box(gps, 0, 0.06, 0.2, 0.49, 0.46, 0.04, mat(0xdcc8a2), 0.018);
   disc(gps, 0.05, 0.04, 0.23, 0.035, 0.018, gold, 12);
+  const receiver = new T.Group();
+  receiver.rotation.y = Math.PI;
+  gps.add(receiver);
+  box(receiver, 0, 0.065, 0.095, 0.62, 0.49, 0.12, steel, 0.028);
+  print(receiver, "NEO-6M", 0, 0.1, 0.157, 0.48, 0.086, "#243133", "#e7e8dd");
+  print(receiver, "GPS RECEIVER", 0, -0.019, 0.157, 0.47, 0.051, "#33403b");
+  pins(gps, -0.405, -0.16, 4, 0.105);
+  for (let i = 0; i < 3; i++)
+    passive(receiver, -0.22 + i * 0.17, -0.27, i === 2);
+  print(gps, "UART", 0.18, -0.26, 0.038, 0.18, 0.05);
   pcb(gsm, 0.97, 0.95, 0x9e3937, "SIM800L");
   box(gsm, -0.03, 0.06, 0.11, 0.59, 0.55, 0.13, steel, 0.025);
   print(gsm, "SIM800L", -0.03, 0.06, 0.182, 0.49, 0.105, "#323a38");
+  pins(gsm, -0.4, -0.25, 6, 0.1);
+  for (let i = 0; i < 3; i++) passive(gsm, -0.16 + i * 0.12, -0.27, i !== 1);
+  const socket = new T.Group();
+  socket.rotation.y = Math.PI;
+  gsm.add(socket);
+  box(socket, 0, 0.01, 0.058, 0.62, 0.66, 0.05, black, 0.018);
+  const sim = mat(0xe7dfcb, 0.08);
+  box(socket, 0, -0.09, 0.096, 0.48, 0.62, 0.032, sim, 0.015);
+  print(socket, "SIM", 0, -0.323, 0.114, 0.24, 0.066, "#3a4542");
+  for (const x of [-0.255, 0.255])
+    box(socket, x, 0.042, 0.132, 0.11, 0.55, 0.065, steel, 0.014);
+  for (const y of [-0.1, 0.09, 0.27])
+    box(socket, 0, y, 0.15, 0.49, 0.074, 0.028, steel, 0.012);
   const antenna = [];
   for (let i = 0; i <= 64; i++) {
     const a = (i * Math.PI) / 5;
@@ -265,12 +349,35 @@ export function makeDevice() {
   path(gsm, antenna, gold, 0.019);
   box(battery, 0, 0, 0, 1.95, 1.18, 0.23, mat(0xa2acaa, 0.53), 0.1);
   box(battery, 0, 0.5, 0.04, 1.97, 0.27, 0.18, mat(0xcba34d), 0.05);
+  for (const side of [-1, 1])
+    box(battery, side * 0.96, -0.04, 0.03, 0.055, 0.98, 0.075, steel, 0.022);
+  for (const [i, x] of [-0.27, 0.27].entries()) {
+    path(
+      battery,
+      [
+        [x, 0.53, 0.035],
+        [x, 0.68, 0.039],
+        [x * 0.67, 0.74, 0.035],
+        [x * 0.42, 0.83, 0.035],
+      ],
+      i ? black : mat(0xb84637),
+      0.023,
+    );
+  }
+  box(battery, 0, 0.85, 0.035, 0.34, 0.16, 0.13, mat(0xe6e1cd), 0.02);
   print(battery, "Li-Po   3.7 V", 0, -0.03, 0.121, 1.13, 0.18, "#303935");
   pcb(power, 0.89, 0.53, 0x376568, "PWR");
-  box(power, 0, 0.07, 0.12, 0.32, 0.24, 0.13, black, 0.035);
+  chip(power, -0.025, 0.028, 0.16, 0.16, 4);
+  box(power, 0.215, 0.035, 0.102, 0.18, 0.18, 0.13, mat(0x4f5551), 0.025);
+  print(power, "4R7", 0.215, 0.035, 0.169, 0.13, 0.052);
+  usbPort(power, -0.24, -0.15, 0.22);
+  for (let i = 0; i < 3; i++) passive(power, -0.14 + i * 0.12, 0.18, true);
   disc(buzzer, 0, 0, 0, 0.25, 0.18, black);
   disc(buzzer, 0, 0, 0.092, 0.18, 0.015, rim);
   disc(buzzer, 0, 0, 0.107, 0.083, 0.018, black);
+  for (const x of [-0.095, 0.095])
+    disc(buzzer, x, 0, -0.145, 0.019, 0.14, steel, 12);
+  print(buzzer, "+", 0.119, 0.086, 0.112, 0.075, 0.071);
   const home = [
     [0, 0, 0],
     [0, 0, 0.38],

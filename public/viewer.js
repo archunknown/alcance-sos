@@ -1,5 +1,6 @@
 import * as T from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
+import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 import { makeDevice, parts } from "./device.js";
 
 export function createViewer(onPick) {
@@ -18,7 +19,13 @@ export function createViewer(onPick) {
   );
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 100);
-  scene.add(new T.HemisphereLight(0xfaffee, 0x829994, 2.05));
+  const studio = new RoomEnvironment();
+  const reflections = new T.PMREMGenerator(renderer);
+  scene.environment = reflections.fromScene(studio, 0.04).texture;
+  scene.environmentIntensity = 0.65;
+  studio.dispose();
+  reflections.dispose();
+  scene.add(new T.HemisphereLight(0xfaffee, 0x829994, 1.45));
   for (const [x, y, z, intensity, color] of [
     [3, 6, 8, 3.1, 0xfff4dd],
     [-5, -2, 3, 1.2, 0xc1e7ff],
@@ -54,6 +61,7 @@ export function createViewer(onPick) {
     scales = groups.map(() => 1);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let view = 0,
+    inspected = -1,
     selected = -1,
     aspect = 1,
     targetHeight = 6.6,
@@ -78,6 +86,19 @@ export function createViewer(onPick) {
         destinations[i].fromArray(home[i]);
         return;
       }
+      if (inspected >= 0) {
+        if (i === inspected) {
+          // Normalize around the geometric centre, including off-centre leads.
+          scales[i] = 3.95 / bounds[i].size.length();
+          destinations[i].copy(bounds[i].center).multiplyScalar(-scales[i]);
+        } else {
+          const angle = (i / groups.length) * Math.PI * 2;
+          destinations[i].set(Math.cos(angle) * 9, Math.sin(angle) * 9, -3);
+          scales[i] = 0;
+        }
+        targetHeight = Math.max(5.5, 5.5 / aspect);
+        return;
+      }
       const row = Math.floor(i / cols),
         n = Math.min(cols, parts.length - row * cols);
       destinations[i]
@@ -97,10 +118,7 @@ export function createViewer(onPick) {
     renderer.setSize(w, h, false);
     layout();
   }
-  function reset(immediate = false) {
-    controls.reset();
-    camera.zoom = 1;
-    if (immediate) camera.position.copy(view === 1 ? face : look);
+  function reset() {
     blending = true;
   }
   camera.position.copy(look);
@@ -144,7 +162,10 @@ export function createViewer(onPick) {
       (-(e.clientY - b.top) / b.height) * 2 + 1,
     );
     ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(groups, true)[0];
+    const pickable = groups.filter(
+      (g, i) => g.visible && (inspected < 0 || i === inspected),
+    );
+    const hit = ray.intersectObjects(pickable, true)[0];
     if (!hit) return;
     let item = hit.object;
     while (item && item.userData.part === undefined) item = item.parent;
@@ -163,26 +184,35 @@ export function createViewer(onPick) {
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
     if (blending) {
-      const desired = view === 1 ? face : look;
+      const desired = view === 1 && inspected < 0 ? face : look;
       camera.position.lerp(desired, t);
-      if (camera.position.distanceToSquared(desired) < 0.0001) blending = false;
+      camera.zoom = T.MathUtils.lerp(camera.zoom, 1, t);
+      if (
+        camera.position.distanceToSquared(desired) < 0.0001 &&
+        Math.abs(camera.zoom - 1) < 0.001
+      )
+        blending = false;
     }
     controls.update();
     root.rotation.z = T.MathUtils.lerp(
       root.rotation.z,
-      view === 1 ? 0 : -0.29,
+      view === 1 && inspected < 0 ? 0 : -0.29,
       t,
     );
-    root.position.y = view === 1 || reduced ? 0 : Math.sin(now / 1400) * 0.045;
+    root.position.y =
+      (view === 1 && inspected < 0) || reduced
+        ? 0
+        : Math.sin(now / 1400) * 0.045;
     groups.forEach((g, i) => {
       g.position.lerp(destinations[i], t);
       g.scale.setScalar(T.MathUtils.lerp(g.scale.x, scales[i], t));
+      g.visible = scales[i] > 0 || g.scale.x > 0.012;
     });
     scene.updateMatrixWorld();
     renderer.render(scene, camera);
     tags.forEach((tag, i) => {
-      tag.hidden = view !== 1;
-      if (view !== 1) return;
+      tag.hidden = view !== 1 || inspected >= 0;
+      if (tag.hidden) return;
       const g = groups[i];
       projected.copy(bounds[i].center);
       projected.y -= bounds[i].size.y / 2 + 0.1 / g.scale.x;
@@ -197,13 +227,21 @@ export function createViewer(onPick) {
   return {
     change(value) {
       view = value;
+      inspected = -1;
       layout();
       reset();
       highlight(-1);
     },
     highlight,
+    inspect(i) {
+      if (view !== 1 || inspected === i) return;
+      inspected = i;
+      layout();
+      reset();
+    },
     reset: () => reset(),
     zoom(factor) {
+      blending = false;
       camera.zoom = T.MathUtils.clamp(
         camera.zoom * factor,
         controls.minZoom,

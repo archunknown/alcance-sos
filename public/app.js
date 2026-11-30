@@ -11,7 +11,7 @@ const pages = [
   ],
   [
     "Pieza por<br> pieza",
-    "Explora los componentes del prototipo. Selecciona una pieza para conocer su función.",
+    "El montaje se organiza en diez conjuntos. Selecciona uno para verlo por separado y girarlo.",
   ],
   [
     "Recorrido de<br> la alerta",
@@ -46,7 +46,7 @@ const sequence = [
   ],
 ];
 let view = 0,
-  part = 3,
+  part = -1,
   step = 0,
   viewer,
   ready = false,
@@ -102,7 +102,8 @@ function draw() {
     result();
   } else if (view === 1) {
     panel.innerHTML =
-      '<div class="card"><p class="micro">COMPONENTES</p><div class="parts"></div><p class="detail" id="detail" aria-live="polite"></p></div>';
+      '<div class="card"><p class="micro">CONJUNTOS DEL PROTOTIPO</p><div class="parts"></div><p class="detail" id="detail" aria-live="polite"></p><button class="quiet" id="overview" hidden>Volver al despiece</button></div>';
+    $("#overview").onclick = leaveInspection;
     parts.forEach(([name], i) => {
       const b = document.createElement("button");
       b.textContent = name;
@@ -145,11 +146,20 @@ function stop() {
 }
 function selectPart(i) {
   part = i;
-  viewer?.highlight(i);
-  $("#detail").textContent = parts[i][1];
+  viewer?.inspect(i);
+  $("#overview").hidden = i < 0;
+  $("#angle").textContent = i < 0 ? "Vista de conjunto" : parts[i][0];
+  $("#detail").textContent = i < 0 ? "" : parts[i][1];
   document
     .querySelectorAll(".parts button")
     .forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+}
+function leaveInspection() {
+  const previous = part;
+  selectPart(-1);
+  document
+    .querySelectorAll(".parts button")
+    [previous]?.focus({ preventScroll: true });
 }
 function selectStep(i) {
   step = i;
@@ -164,6 +174,7 @@ function change(i) {
   if (i < 0 || i > 2 || i === view) return;
   stop();
   view = i;
+  part = -1;
   viewer?.change(i);
   draw();
 }
@@ -187,6 +198,7 @@ $("#zoomOut").onclick = () => viewer?.zoom(1 / 1.2);
 $("#reset").onclick = () => viewer?.reset();
 window.addEventListener("keydown", (e) => {
   if (config.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "Escape" && view === 1 && part >= 0) leaveInspection();
   if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
     e.preventDefault();
     change(view + (e.key === "ArrowRight" ? 1 : -1));
